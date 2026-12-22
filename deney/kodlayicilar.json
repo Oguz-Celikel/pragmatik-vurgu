@@ -1,0 +1,34 @@
+{
+  "berturk": {
+    "encoder": "dbmdz/bert-base-turkish-cased",
+    "files": {
+      "model.safetensors": "18e29c6c61a046ab18fa48aeec3dce1285b09c5648d9ba68da1474940b9a9fcd",
+      "tokenizer_config.json": "abb7cc8c813870875157e0dff63bc21bb521d4b5d3c35c2eb9facaee4fd9532f",
+      "config.json": "3be8dbe74813f59a252773db34bd67640166d36c507ded3b06b55f91f05ce78a",
+      "vocab.txt": "ca72d2012b1e46ed42f5df2dc9675f9da0b37a481601785cb4dff91f67fcca65"
+    },
+    "dim": 768,
+    "dtype": "torch.float32",
+    "device": "mps",
+    "layer": -1,
+    "pooling": "mean over non-special subwords by offsets",
+    "revision": "main"
+  },
+  "bilge": {
+    "encoder": "BILGEM-AI/Bilge-embedding-1B",
+    "files": {
+      "model.safetensors": "897be5643445420ac10cf152b6c812a54519e738225b186cfc45bba8881df27f",
+      "tokenizer_config.json": "0a89d3694375e95e7b00821f66da927df3f91db35403fcad95942b02b4fd2eba",
+      "special_tokens_map.json": "22e8f358b8b45aaa5c17069508248f5c3a2196ad208a9112c29cefb4111c636e",
+      "config.json": "eac9d81ce33de8f19c68ef8b87f51f14399365ef82ab35e54832a5414b190a88",
+      "tokenizer.json": "14c464852f93d493f7a0814a28c62f3fecedfcc987ee2e6a3714266fb72cff88",
+      "modeling_llama_bidirect.py": "b60c0798118039bbcef5f54058703870d400c72eb99ba7244e0dbce6f46680d3"
+    },
+    "dim": 2048,
+    "dtype": "torch.bfloat16",
+    "device": "mps",
+    "layer": -1,
+    "pooling": "mean over non-special subwords by offsets",
+    "revision": "fe80faa4a8fbf0844916e9e6933da7984f9ec229"
+  }
+}

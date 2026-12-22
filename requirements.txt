@@ -1,0 +1,5 @@
+# Kaydedilmiş BIO sonuçları için yalnız Python 3.11+ yeterlidir.
+# Aşağıdaki paketler eğitim, çevrimdışı örnek, güven aralıkları ve grafikler içindir.
+torch>=2.6,<3
+numpy>=1.26,<3
+matplotlib>=3.8,<4

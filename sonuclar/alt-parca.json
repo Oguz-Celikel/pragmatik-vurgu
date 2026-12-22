@@ -1,0 +1,25 @@
+{
+  "berturk": {
+    "vocab_size": 32000,
+    "hidden_size": 768,
+    "num_hidden_layers": 12,
+    "num_attention_heads": 12,
+    "input_words": 923,
+    "tokens": 1457,
+    "not_special": 1457,
+    "tokenizer": "<class 'tokenizers.models.WordPiece'>",
+    "params": 110617344,
+    "all_safetensors": 111243010
+  },
+  "bilge_embedding_1b": {
+    "vocab_size": 144000,
+    "hidden_size": 2048,
+    "num_hidden_layers": 16,
+    "num_attention_heads": 32,
+    "input_words": 923,
+    "tokens": 1326,
+    "not_special": 1326,
+    "tokenizer": "<class 'tokenizers.models.BPE'>",
+    "params": 1268058112
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "veri.json.gz": "16d4c1ab40d95488ed318da1a61ba83711262912f26afe918c71670b85b3f9db",
+  "rows": 76205,
+  "mini": {
+    "train": 24,
+    "dev": 6
+  },
+  "berturk.pt": "6257f1254c5b6c807a08ba21b6d268296c7fbc7bcc13734a04e9368272ada420",
+  "bilge.pt": "76520dd58595e4f484abbe132c85518f045b7404e5b6fd5c61b27d737a7e44ab",
+  "mini.pt": "1a0f4dc981e4879718105d267dc3072967f2c607b758f3c5d9027d474aee87ec"
+}
