@@ -5,15 +5,18 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 
-from PySide6.QtCore import QFileInfo, QLibraryInfo, QProcess, Qt
-from PySide6.QtGui import QColor, QFont
+from PySide6.QtCore import QEvent, QFileInfo, QLibraryInfo, QProcess, Qt, QTimer
+from PySide6.QtGui import QColor, QFont, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication, QAbstractItemView, QComboBox, QFrame, QHBoxLayout, QHeaderView,
-    QLabel, QLineEdit, QPushButton, QScrollArea, QSizePolicy, QTableWidget,
+    QLabel, QLineEdit, QMessageBox, QPushButton, QScrollArea, QSizePolicy, QTableWidget,
     QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
 from bio import to_spans
+from inceleme import Archive
+from paneller import RecordsDialog
+from harita import MapDialog
 from tahmin import MODELS, SAMPLE, SEEDS
 
 STYLE = """
@@ -25,6 +28,8 @@ QLabel#phrase { font-size:24px; color:white; }
 QPushButton, QComboBox { background:#153D66; border:1px solid #6585A5;
     border-radius:8px; padding:8px 12px; }
 QPushButton:hover, QComboBox:hover { border-color:#80F1D8; }
+QPushButton:disabled, QComboBox:disabled { color:#90AAC3; }
+QPushButton:focus, QComboBox:focus { border-color:#80F1D8; }
 QPushButton#run { background:#80F1D8; color:#0B2C52; font-weight:bold;
     font-size:19px; padding:12px 20px; }
 QLineEdit { color:#0B2C52; background:white; border:2px solid white;
@@ -76,6 +81,23 @@ def row(layout, *widgets):
             line.addWidget(item)
     layout.addLayout(line)
     return line
+
+
+def validate_output(data, words, model):
+    """Yanıt doğru cümleye, seçili kodlayıcılara ve üç tohuma ait olmalı."""
+    expected = set(MODELS) if model == "ikisi" else {model}
+    if (not isinstance(data, dict) or data.get("words") != words or data.get("seeds") != list(SEEDS)
+            or not isinstance(data.get("results"), dict) or set(data["results"]) != expected):
+        raise ValueError("Tahmin yanıtı cümle veya model seçimiyle eşleşmiyor.")
+    for trials in data["results"].values():
+        if not isinstance(trials, list) or len(trials) != len(SEEDS):
+            raise ValueError("Eksik eğitim tekrarı.")
+        for tags in trials:
+            if (not isinstance(tags, list) or len(tags) != len(words)
+                    or any(type(t) is not int or t not in (0, 1, 2) for t in tags)):
+                raise ValueError("Sözcük etiketleri geçersiz.")
+            to_spans(tags)
+    return data
 
 
 def card(words, name, trials, seed):
@@ -133,14 +155,37 @@ class LiveWindow(QWidget):
         self.setStyleSheet(STYLE)
         self.output = None
         self.proc = None
+        self.archive = self.panel = None
+        self.timer = QTimer(self)
+        self.timer.setSingleShot(True)
+        self.timer.timeout.connect(lambda: self.cancel("Tahmin zaman aşımına uğradı. Yeniden deneyin."))
+        close = QShortcut(QKeySequence.StandardKey.Close, self)
+        close.setAutoRepeat(False)
+        close.activated.connect(self.close)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(24, 20, 24, 20)
         layout.setSpacing(14)
         title = label("Türkçe vurgu tespiti", "title")
-        full = QPushButton("Tam ekran")
-        full.setCheckable(True)
-        full.toggled.connect(self.fullscreen)
-        row(layout, title, QLabel("H3   ·   BiGRU + CRF     "), full).setStretch(0, 1)
+        self.full = QPushButton("Tam ekran")
+        self.full.clicked.connect(self.toggle_fullscreen)
+        self.details = QPushButton("Ayrıntılı ekran")
+        self.details.setCheckable(True)
+        self.details.toggled.connect(self.show_options)
+        row(layout, title, QLabel("H3   ·   BiGRU + CRF     "), self.full, self.details).setStretch(0, 1)
+        self.options = QWidget()
+        toolbar = QHBoxLayout(self.options)
+        toolbar.setContentsMargins(0, 0, 0, 0)
+        toolbar.addWidget(label("Kayıtlı deneyler  ·  Salt okunur"), 1)
+        self.review_btn = QPushButton("Veriyi incele")
+        self.map_btn = QPushButton("Sözcük haritası")
+        self.blind_btn = QPushButton("Kör test")
+        for button in (self.review_btn, self.map_btn, self.blind_btn):
+            toolbar.addWidget(button)
+        self.review_btn.clicked.connect(lambda: self.open_panel(RecordsDialog))
+        self.map_btn.clicked.connect(lambda: self.open_panel(MapDialog))
+        self.blind_btn.clicked.connect(lambda: self.open_panel(RecordsDialog, reader=True))
+        layout.addWidget(self.options)
+        self.options.hide()
         self.mode = QComboBox()
         self.mode.addItems(["Sincap örneği", "Yeni cümle"])
         self.model = QComboBox()
@@ -173,9 +218,54 @@ class LiveWindow(QWidget):
         self.seed.currentIndexChanged.connect(self.render)
         self.change_mode()
 
-    def fullscreen(self, checked):
-        self.sender().setText("Pencereye dön" if checked else "Tam ekran")
-        self.showFullScreen() if checked else self.showNormal()
+    def show_options(self, enabled):
+        self.options.setVisible(enabled)
+        self.details.setText("Canlı demo" if enabled else "Ayrıntılı ekran")
+
+    def open_panel(self, factory, **options):
+        if self.panel is not None and self.panel.isVisible():
+            self.panel.raise_()
+            self.panel.activateWindow()
+            return
+        try:
+            if self.archive is None:
+                self.archive = Archive()
+            panel = factory(self, self.archive, **options)
+        except (OSError, ValueError, KeyError, IndexError, TypeError, EOFError) as exc:
+            QMessageBox.warning(self, "Kayıtlar açılamadı", f"Deney dosyalarını kontrol edin. {exc}")
+            return
+        self.panel = panel
+        panel.resize(panel.size().boundedTo(self.size()))
+        panel.setWindowModality(Qt.WindowModal)
+        panel.setAttribute(Qt.WA_DeleteOnClose)
+
+        def release(*_):
+            # Eski pencere silinmeden aynı panel yeniden açılmış olabilir.
+            if self.panel is panel:
+                self.panel = None
+
+        panel.destroyed.connect(release)
+        panel.show()
+        panel.activateWindow()
+
+    def toggle_fullscreen(self):
+        if self.isFullScreen():
+            self.showNormal()
+        else:
+            self.showFullScreen()
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if event.type() == QEvent.WindowStateChange and hasattr(self, "full"):
+            self.full.setText("Pencereye dön" if self.isFullScreen() else "Tam ekran")
+
+    def keyPressEvent(self, event):
+        if event.key() == Qt.Key_F11 or (event.key() == Qt.Key_Escape and self.isFullScreen()):
+            if not event.isAutoRepeat():
+                self.toggle_fullscreen()
+            event.accept()
+        else:
+            super().keyPressEvent(event)
 
     def change_mode(self):
         saved = self.mode.currentIndex() == 0
@@ -188,7 +278,10 @@ class LiveWindow(QWidget):
 
     def invalidate(self):
         self.output = None
-        self.info.setText("Hangi sözcükleri vurgulardınız? Tahmin için Enter’a basın.")
+        ready = bool(self.input.text().strip())
+        self.go.setEnabled(self.proc is not None or ready)
+        self.info.setText("Tahmin için Enter’a veya Vurguyu bul düğmesine basın." if ready
+                          else "Karşılaştırmak için önce bir cümle yazın.")
         self.render()
 
     def render(self):
@@ -211,9 +304,14 @@ class LiveWindow(QWidget):
         self.scroll.setWidget(body)
 
     def busy(self, active):
-        for w in (self.mode, self.model, self.input):
+        for w in (self.mode, self.model, self.input, self.details, self.options):
             w.setEnabled(not active)
         self.go.setText("İptal et" if active else "Vurguyu bul")
+        self.go.setEnabled(active or bool(self.input.text().strip()))
+        if active:
+            self.timer.start(180000)
+        else:
+            self.timer.stop()
 
     def run(self):
         if self.proc is not None:
@@ -229,23 +327,25 @@ class LiveWindow(QWidget):
         self.info.setText("Üç eğitim tekrarı değerlendiriliyor…")
         p = self.proc = QProcess(self)
         p.finished.connect(lambda *_: self.finish(p))
-        p.errorOccurred.connect(lambda *_: self.finish(p))
+        p.errorOccurred.connect(lambda *_: self.finish(p, failed=True))
         args = ["-B", "-X", "utf8", str(Path(__file__).with_name("tahmin.py").resolve()),
                 "--model", self.model.currentData(), "--json"]
         if self.mode.currentIndex():
             args.extend(["--", sentence])
         p.start(sys.executable, args)
 
-    def finish(self, p):
+    def finish(self, p, failed=False):
         if self.proc is not p:
+            return
+        if failed or p.exitStatus() != QProcess.NormalExit or p.exitCode():
+            detail = bytes(p.readAllStandardError()).decode("utf8", "replace").strip()
+            self.cancel(detail.splitlines()[-1][:300] if detail else "Tahmin işlemi durdu. " + p.errorString())
             return
         self.proc = None
         self.busy(False)
         try:
-            if p.error() == QProcess.FailedToStart or p.exitCode():
-                detail = bytes(p.readAllStandardError()).decode("utf8", "replace").strip()
-                raise ValueError(detail.splitlines()[-1][:300] if detail else p.errorString())
-            self.output = json.loads(bytes(p.readAllStandardOutput()))
+            data = json.loads(bytes(p.readAllStandardOutput()))
+            self.output = validate_output(data, self.input.text().split(), self.model.currentData())
             self.info.setText("Başlangıcı ve bitişi karşılaştırın. Tohumu değiştirerek diğer tekrarları görebilirsiniz.")
             self.render()
         except (ValueError, KeyError, IndexError, TypeError) as exc:
@@ -253,16 +353,20 @@ class LiveWindow(QWidget):
             self.info.setText(str(exc))
         p.deleteLater()
 
-    def cancel(self):
+    def cancel(self, message="Tahmin iptal edildi."):
         p, self.proc = self.proc, None
         if p is not None:
-            p.kill()
-            p.waitForFinished(1500)
+            if p.state() != QProcess.NotRunning:
+                p.kill()
+                p.waitForFinished(1500)
             p.deleteLater()
             self.busy(False)
-            self.info.setText("Tahmin iptal edildi.")
+            self.info.setText(message)
 
     def closeEvent(self, event):
+        if self.panel is not None and self.panel.isVisible() and not self.panel.close():
+            event.ignore()
+            return
         self.cancel()
         event.accept()
 

@@ -17,6 +17,7 @@ Bir Türkçe masal cümlesi verildiğinde, vurgulanan sözcüklerin başlangıç
 | `src/egit.py`, `src/islemler.py`, `src/hedef.py` | Eğitim, kayıp terimleri, model seçimi, ölçüm ve yardımcı deneyler |
 | `src/bio.py`, `src/dogrula.py` | BIO aralıklarına dönüşüm ve saklanan tahminlerden sonuçların bağımsız denetimi |
 | `src/kayit.py`, `src/tahmin.py`, `src/demo.py` | H3 ağırlıklarını yükleme, komut satırından çıkarım ve Qt gösterimi |
+| `src/inceleme.py`, `src/paneller.py`, `src/harita.py` | Anonim BIO kayıtları ile 54 koşunun tahminlerini eşleştirme, okur testi F1 puanlarını hesaplama ve etkileşimli t-SNE haritası |
 | `src/grafikler.py` | Ölçüm tablolarından dört PNG şekli üretme |
 | `tests/` | Başlıklar, veri ayrımları, BIO, kayıp, tahmin ve tekrar planı için birim testleri |
 

@@ -169,6 +169,16 @@ python src/demo.py
 
 **Sincap örneği** ve **İki kodlayıcı** seçiliyken **Vurguyu bul** düğmesine basın. Bu örnek için model indirmek gerekmez. Eğitim tohumunu değiştirerek farklı tekrarları inceleyebilirsiniz.
 
+**Ayrıntılı ekran** düğmesi üç inceleme penceresi açar. Bunlar depodaki anonim kayıtlarla çevrimdışı çalışır. Ham cümleler paylaşılmadığından sözcüklerin yerini 1’den başlayan sıra numaraları gösterir. Kayıtlar salt okunurdur.
+
+| Pencere | Nasıl kullanılır? |
+|---|---|
+| **Veriyi incele** | 9.013 kaydı küme, kaynak, vurgu sayısı veya kimliğe göre süzün. Eğitimde yalnızca referans etiketleri görünür. Diğer 998 cümlede H0–H8 başlıklarını ve 42, 43, 44 tohumlarını seçerek iki modelin kayıtlı tahminlerini karşılaştırın. |
+| **Sözcük haritası** | 459 konumdan birine tıklayın. İki haritada aynı sözcük konumu işaretlenir. Kodlayıcı çıkışı ve H5’in SCL izdüşümü arasında geçiş yapabilirsiniz. |
+| **Kör test** | Okurun öneri görmeden işaretlediği 120 cümlenin etiketlerini ve son eğitimdeki tahminleri inceleyin. F1 puanları, filtre ne olursa olsun 120 cümlenin tamamına aittir. İlk satır seçili tohumu, ikinci satır üç tekrarın ortalamasını gösterir. |
+
+Alt pencereyi **Kapat**, **Esc** veya **Ctrl+W** (macOS’ta **⌘W**) ile kapatabilirsiniz. **Canlı demo** düğmesi son cümleyi ve tahminleri koruyarak ayrıntı menüsünü gizler. **F11** tam ekranı açıp kapatır. Ana ekranda **Esc** tam ekrandan çıkar.
+
 **Yeni bir cümle için** pencereyi kapatın. Yeni metnin sözcük vektörlerini hesaplamak üzere kullanacağınız kodlayıcıyı bir kez indirin. BERTurk ile başlamak için şu komutları çalıştırın.
 
 ```sh
