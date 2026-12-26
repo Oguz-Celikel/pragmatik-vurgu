@@ -2,7 +2,7 @@
 
 **BERTurk ve Bilge-embedding-1B ile sözcük düzeyinde dizi etiketleme**
 
-[Makale (PDF)](docs/makale.pdf) · [Sunum (PDF)](docs/sunum.pdf) · [Deney tasarımı](DENEY.md) · [Türkçe vurgu kuralları](src/kurallar/README.md) · [Sonuç tabloları](sonuclar/ana-ortalama.csv)
+[Türkçe makale (PDF)](docs/makale.pdf) · [English paper (PDF)](docs/makale-en.pdf) · [Sunum (PDF)](docs/sunum.pdf) · [Deney tasarımı](DENEY.md) · [Türkçe vurgu kuralları](src/kurallar/README.md) · [Sonuç tabloları](sonuclar/ana-ortalama.csv)
 
 “Kuş **eski taş köprüye** kondu.” cümlesinde model yalnızca “köprüye” sözcüğünü işaretlerse yer bilgisini bulur, ancak vurgunun başlangıcını kaçırır. Bu projede bir tahminin doğru sayılması için vurgulanan sözcük grubunun iki sınırının da referansla eşleşmesi gerekir.
 

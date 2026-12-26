@@ -20,6 +20,7 @@
 *.7z
 *.pdf
 !/docs/makale.pdf
+!/docs/makale-en.pdf
 !/docs/sunum.pdf
 # Python ve geliştirme araçları
 .venv/
